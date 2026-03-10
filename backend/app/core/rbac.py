@@ -5,8 +5,10 @@ Defines roles, departments, and helper functions for role management.
 
 from enum import Enum
 from typing import Optional
+import firebase_admin
 from firebase_admin import auth
 from fastapi import HTTPException, status
+from .auth import initialize_firebase
 
 # ============ ROLE & DEPARTMENT CONSTANTS ============
 
@@ -46,6 +48,10 @@ def set_user_role(uid: str, role: UserRole, department: Optional[Department] = N
         department: Department name (required if role is DEPARTMENT)
     """
     try:
+        # Ensure Firebase is initialized
+        if not firebase_admin._apps:
+            initialize_firebase()
+        
         claims = {"role": role.value}
         
         if role == UserRole.DEPARTMENT:

@@ -7,7 +7,7 @@ from .routers.complaints import router as complaints_router
 from .routers.admin import router as admin_router
 from .routers.department import router as department_router
 
-# Initialize Firebase on startup
+# Initialize Firebase
 initialize_firebase()
 
 app = FastAPI(
@@ -16,7 +16,7 @@ app = FastAPI(
     version="2.0.0"
 )
 
-# Configure CORS
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -25,7 +25,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routers
+# Routers
 app.include_router(auth_router)
 app.include_router(ai_router)
 app.include_router(complaints_router)
@@ -34,7 +34,10 @@ app.include_router(department_router)
 
 @app.get("/")
 def read_root():
-    return {"message": "Gen AI Civic Assistant API with RBAC", "version": "2.0.0"}
+    return {
+        "message": "Gen AI Civic Assistant API with RBAC",
+        "version": "2.0.0"
+    }
 
 @app.get("/secure-data")
 def secure_data(user=Depends(get_current_user)):

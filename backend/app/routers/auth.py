@@ -6,7 +6,7 @@ import requests
 import os
 from dotenv import load_dotenv
 
-from ..core.auth import get_current_user
+from ..core.auth import get_current_user, initialize_firebase
 
 load_dotenv()
 
@@ -33,6 +33,10 @@ def register(user: UserRegister):
     Register a new user using Firebase Admin SDK.
     """
     try:
+        # Ensure Firebase is initialized
+        if not firebase_admin._apps:
+            initialize_firebase()
+        
         # Create user in Firebase Authentication
         new_user = auth.create_user(
             email=user.email,
