@@ -17,6 +17,8 @@ load_dotenv(dotenv_path=env_path, override=True)
 # Path to the service account key file
 CREDENTIALS_FILE = str(Path(__file__).parents[2] / "firebase_credentials.json")
 
+security = HTTPBearer()
+
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     """
     Verify Firebase token and return user information with role.
