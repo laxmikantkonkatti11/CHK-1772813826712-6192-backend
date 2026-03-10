@@ -46,8 +46,10 @@ def initialize_firebase():
                 print("HINT: Ensure 'firebase_credentials.json' is a valid Service Account Key JSON, not the Web App Config.")
         else:
             print(f"Warning: {CREDENTIALS_FILE} not found and FIREBASE_CREDENTIALS_JSON not set. Firebase not initialized.")
-
-security = HTTPBearer()
+    
+    # Check if initialization was successful
+    if not firebase_admin._apps:
+        raise ValueError("Failed to initialize Firebase. Ensure FIREBASE_CREDENTIALS_JSON environment variable is set or firebase_credentials.json file exists.")
 
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     """
