@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from .core.auth import initialize_firebase, get_current_user
+from .core.firebase_init import initialize_firebase
+from .core.auth import get_current_user
 from .routers.ai import router as ai_router
 from .routers.auth import router as auth_router
 from .routers.complaints import router as complaints_router

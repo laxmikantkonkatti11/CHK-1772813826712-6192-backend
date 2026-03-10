@@ -6,7 +6,8 @@ import requests
 import os
 from dotenv import load_dotenv
 
-from ..core.auth import get_current_user, initialize_firebase
+from ..core.firebase_init import initialize_firebase
+from ..core.auth import get_current_user
 
 load_dotenv()
 

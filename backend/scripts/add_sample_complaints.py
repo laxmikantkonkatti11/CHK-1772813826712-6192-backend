@@ -12,7 +12,7 @@ from pathlib import Path
 backend_dir = Path(__file__).parent.parent
 sys.path.insert(0, str(backend_dir))
 
-from app.core.auth import initialize_firebase
+from app.core.firebase_init import initialize_firebase
 from app.core.database import create_complaint
 from app.core.rbac import Department
 

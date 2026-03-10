@@ -17,40 +17,6 @@ load_dotenv(dotenv_path=env_path, override=True)
 # Path to the service account key file
 CREDENTIALS_FILE = str(Path(__file__).parents[2] / "firebase_credentials.json")
 
-def initialize_firebase():
-    if not firebase_admin._apps:
-        # Check for environment variable first (Production/Render)
-        firebase_creds_json = os.getenv("FIREBASE_CREDENTIALS_JSON")
-        
-        if firebase_creds_json:
-            try:
-                # Parse the JSON string from environment variable
-                cred_dict = json.loads(firebase_creds_json)
-                cred = credentials.Certificate(cred_dict)
-                firebase_admin.initialize_app(cred)
-                print("Firebase initialized from environment variable")
-                return
-            except json.JSONDecodeError as e:
-                print(f"Error parsing FIREBASE_CREDENTIALS_JSON: {e}")
-            except ValueError as e:
-                print(f"Error initializing Firebase from env var: {e}")
-
-        # Fallback to file (Local Development)
-        if os.path.exists(CREDENTIALS_FILE):
-            try:
-                cred = credentials.Certificate(CREDENTIALS_FILE)
-                firebase_admin.initialize_app(cred)
-                print(f"Firebase initialized with {CREDENTIALS_FILE}")
-            except ValueError as e:
-                print(f"Error initializing Firebase: {e}")
-                print("HINT: Ensure 'firebase_credentials.json' is a valid Service Account Key JSON, not the Web App Config.")
-        else:
-            print(f"Warning: {CREDENTIALS_FILE} not found and FIREBASE_CREDENTIALS_JSON not set. Firebase not initialized.")
-    
-    # Check if initialization was successful
-    if not firebase_admin._apps:
-        raise ValueError("Failed to initialize Firebase. Ensure FIREBASE_CREDENTIALS_JSON environment variable is set or firebase_credentials.json file exists.")
-
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     """
     Verify Firebase token and return user information with role.

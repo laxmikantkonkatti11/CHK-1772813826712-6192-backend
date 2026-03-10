@@ -42,7 +42,7 @@ print("   ✓ All routers configured")
 # Test 4: Verify Firebase initialization
 print("\n4. Checking Firebase...")
 try:
-    from auth import initialize_firebase
+    from .firebase_init import initialize_firebase
     import firebase_admin
     
     if not firebase_admin._apps:

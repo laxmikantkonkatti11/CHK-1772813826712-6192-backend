@@ -13,7 +13,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/..')
 
 from firebase_admin import auth
-from auth import initialize_firebase
+from app.core.firebase_init import initialize_firebase
 from rbac import set_user_role, UserRole, Department, get_department_display_name
 import argparse
 
