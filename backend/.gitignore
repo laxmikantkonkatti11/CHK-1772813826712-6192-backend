@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables
+.env
+.venv
+venv/
+ENV/
+env/
+
+# IDEs
+.vscode/
+.idea/
+
+# Distribution / Packaging
+dist/
+build/
+*.egg-info/
+
+# Security
+firebase_credentials.json
+USERS_CREDENTIALS.md
+
+# Logs and Temp
+output.txt
+*.log
+tmp/
+

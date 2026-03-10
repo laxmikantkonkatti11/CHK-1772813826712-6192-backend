@@ -1,0 +1,10 @@
+fastapi[standard]
+uvicorn
+firebase-admin
+requests
+python-dotenv
+pydantic[email]
+google-genai
+python-multipart
+cloudinary
+
