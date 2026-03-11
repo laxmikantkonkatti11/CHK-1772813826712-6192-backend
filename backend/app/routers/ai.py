@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, status
+from ..models.models import ComplaintCreate
+from ..core.rbac import Department
 import base64
 import cloudinary
 import cloudinary.uploader
@@ -104,6 +106,8 @@ async def analyze_complaint(
         - department: The municipal department responsible (e.g., general, road, sanitation, water_supply, electricity, traffic).
         - urgency_score: A number between 0.0 and 1.0 indicating urgency.
         - summary: A polite summary of the complaint in 1 sentence.
+        - latitude: Numeric latitude if identifiable from visual clues (GPS metadata or street signs), otherwise 0.0.
+        - longitude: Numeric longitude if identifiable from visual clues, otherwise 0.0.
         
         Do not include markdown code blocks (```json). Just return the raw JSON string.
         """
@@ -121,8 +125,9 @@ async def analyze_complaint(
         contents.append(image_part)
         
         candidate_models = [
-            "gemini-1.5-flash",
+            "gemini-2.0-flash",
             "gemini-2.5-flash",
+            "gemini-1.5-flash",
             "gemini-1.5-pro"
         ]
         
@@ -160,21 +165,76 @@ async def analyze_complaint(
             
         try:
             analysis_result = json.loads(cleaned_text)
-            # Add the Cloudinary image URL to the response
+            # Add fields required for ComplaintCreate model
             analysis_result['image_url'] = image_url
-            return analysis_result
+            analysis_result['description'] = text # Map input text to description
+            
+            # Ensure latitude/longitude/urgency_score are present as floats
+            # Also ensure 'department' matches valid Department enum keys
+            valid_departments = [d.value for d in Department]
+            if 'department' in analysis_result:
+                dept = str(analysis_result['department']).lower().replace(" ", "_")
+                # Handle cases like "water_supply_department" -> "water_supply"
+                if dept not in valid_departments:
+                    # Try to find a substring match
+                    matched = False
+                    for vd in valid_departments:
+                        if vd in dept:
+                            analysis_result['department'] = vd
+                            matched = True
+                            break
+                    if not matched:
+                        analysis_result['department'] = "general"
+                else:
+                    analysis_result['department'] = dept
+            else:
+                analysis_result['department'] = "general"
+
+            if 'latitude' not in analysis_result:
+                analysis_result['latitude'] = 0.0
+            if 'longitude' not in analysis_result:
+                analysis_result['longitude'] = 0.0
+            
+            # Cast them just in case Gemini returned them as strings
+            try:
+                analysis_result['latitude'] = float(analysis_result.get('latitude', 0.0))
+                analysis_result['longitude'] = float(analysis_result.get('longitude', 0.0))
+                analysis_result['urgency_score'] = float(analysis_result.get('urgency_score', 0.5))
+            except (ValueError, TypeError):
+                analysis_result['latitude'] = 0.0
+                analysis_result['longitude'] = 0.0
+                analysis_result['urgency_score'] = 0.5
+
+            # Final validation check: Ensure all ComplaintCreate fields are here
+            # Provide defaults for missing fields to avoid 422 in the next step
+            analysis_result.setdefault("issue", "Civic Issue")
+            analysis_result.setdefault("severity", "Medium")
+            analysis_result.setdefault("location", "Unknown")
+            analysis_result.setdefault("summary", "No summary provided.")
+            
+            # Validate with ComplaintCreate to be absolutely sure
+            try:
+                return ComplaintCreate(**analysis_result)
+            except Exception as validation_error:
+                print(f"Validation Error in AI Response: {validation_error}")
+                # Fallback return with manual check
+                return analysis_result
         except json.JSONDecodeError:
             print(f"Failed to parse JSON. Raw text: {cleaned_text}")
-            # Fallback for demo - still include image URL
-            return {
-                "issue": "Error parsing AI response",
-                "severity": "Unknown",
+            # Fallback for demo - include all required fields for ComplaintCreate
+            fallback = {
+                "issue": "AI Analysis Result",
+                "severity": "Medium",
                 "location": "Unknown",
-                "department": "Admin",
-                "urgency_score": 0.0,
-                "summary": cleaned_text,
+                "department": "general",
+                "urgency_score": 0.5,
+                "summary": "Complaint recorded, but AI analysis failed to parse.",
+                "description": text,
+                "latitude": 0.0,
+                "longitude": 0.0,
                 "image_url": image_url
             }
+            return fallback
 
     except HTTPException:
         # Re-raise HTTP exceptions

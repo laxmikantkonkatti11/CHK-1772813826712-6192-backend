@@ -73,7 +73,7 @@ def find_active_duplicate(lat: float, lon: float, issue: str = None) -> Optional
             ComplaintStatus.IN_PROGRESS.value
         ]
         
-        complaints_ref = db.collection("complaints").where("status", "in", active_statuses)
+        complaints_ref = db.collection("complaints").where(filter=firestore.FieldFilter("status", "in", active_statuses))
         docs = complaints_ref.stream()
         
         for doc in docs:
@@ -189,7 +189,7 @@ def get_complaints_by_status(status: ComplaintStatus) -> List[dict]:
         raise HTTPException(status_code=500, detail="Database connection failed")
     
     try:
-        complaints_ref = db.collection("complaints").where("status", "==", status.value)
+        complaints_ref = db.collection("complaints").where(filter=firestore.FieldFilter("status", "==", status.value))
         docs = complaints_ref.stream()
         complaints = [doc.to_dict() for doc in docs]
         complaints.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
@@ -205,7 +205,7 @@ def get_complaints_by_department(department: str) -> List[dict]:
     
     try:
         # Get complaints that are assigned to this department and not resolved
-        complaints_ref = db.collection("complaints").where("assigned_to_department", "==", department)
+        complaints_ref = db.collection("complaints").where(filter=firestore.FieldFilter("assigned_to_department", "==", department))
         docs = complaints_ref.stream()
         complaints = [doc.to_dict() for doc in docs]
 
@@ -228,7 +228,7 @@ def get_all_complaints_by_department(department: str) -> List[dict]:
         raise HTTPException(status_code=500, detail="Database connection failed")
     
     try:
-        complaints_ref = db.collection("complaints").where("assigned_to_department", "==", department)
+        complaints_ref = db.collection("complaints").where(filter=firestore.FieldFilter("assigned_to_department", "==", department))
         docs = complaints_ref.stream()
         complaints = [doc.to_dict() for doc in docs]
         complaints.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
@@ -245,8 +245,8 @@ def get_complaints_by_department_and_status(department: str, status: ComplaintSt
     try:
         # Query with both department and status filters
         complaints_ref = db.collection("complaints")\
-            .where("assigned_to_department", "==", department)\
-            .where("status", "==", status.value)
+            .where(filter=firestore.FieldFilter("assigned_to_department", "==", department))\
+            .where(filter=firestore.FieldFilter("status", "==", status.value))
         docs = complaints_ref.stream()
         complaints = [doc.to_dict() for doc in docs]
         complaints.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
@@ -261,7 +261,8 @@ def get_user_complaints(user_uid: str) -> List[dict]:
         raise HTTPException(status_code=500, detail="Database connection failed")
     
     try:
-        complaints_ref = db.collection("complaints").where("user_uid", "==", user_uid)
+        # Use keyword arguments for filter to avoid UserWarning
+        complaints_ref = db.collection("complaints").where(filter=firestore.FieldFilter("user_uid", "==", user_uid))
         docs = complaints_ref.stream()
         complaints = [doc.to_dict() for doc in docs]
         complaints.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
